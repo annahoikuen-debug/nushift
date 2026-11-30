@@ -64,6 +64,10 @@ def render_header() -> None:
     """ページタイトルと、常時 1 行だけの説明チップ。"""
     st.title(f"{APP_ICON} {APP_TITLE}")
     st.caption(SUBTITLE)
+    st.info(
+        "ℹ️ **スタンドアロン検証・試用UI**: ブラウザをリロードすると入力内容はリセットされます。"
+        "日常のシフト運用・DB保存・承認・職員共有には統合Web版（open-hoikuict `/shifts/`）をご利用ください。"
+    )
     if simple_mode():
         body = WIZARD_GUIDE_BODY if wizard_active() else SIMPLE_GUIDE_BODY
         theme.tip("❓ はじめての方へ（3 ステップ）", body)

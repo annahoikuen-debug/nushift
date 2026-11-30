@@ -524,6 +524,47 @@ MUNICIPAL_PRESETS: dict[str, StaffingStandard] = {
             "出典: " + _FACILITY_SOURCE + _DISCLAIM
         ),
     ),
+    "小規模保育事業（A型・B型）": StaffingStandard(
+        name="小規模保育事業（A型・B型）",
+        ratios=_ratios(infant=3.0, age_1=6.0, age_2=6.0, age_3=15.0, age_4=25.0, age_5=25.0),
+        min_staff_per_room=2,
+        min_qualified_ratio=0.5,
+        break_minutes=config.DEFAULT_BREAK_MINUTES,
+        break_stagger_minutes=config.DEFAULT_BREAK_STAGGER_MINUTES,
+        work_start_base=config.STANDARD_TIME_START,
+        standard_time=(config.STANDARD_TIME_START, config.STANDARD_TIME_END),
+        early_care_window=(config.DEFAULT_EARLY_CARE_START, config.DEFAULT_EARLY_CARE_END),
+        late_care_window=(config.DEFAULT_LATE_CARE_START, _t(19, 0)),
+        late_care_relaxed=True,
+        late_care_min_qualified=1,
+        late_care_after_relax_time=_t(19, 0),
+        is_short_time_only=False,
+        remarks=(
+            "家庭的保育事業等の設備及び運営に関する基準（小規模保育事業A型・B型）を想定。"
+            "0〜2歳児を中心に、保育士等＋1名の基準・常時2名体制を適用。" + _DISCLAIM
+        ),
+    ),
+    "認定こども園（幼保連携型）": StaffingStandard(
+        name="認定こども園（幼保連携型）",
+        ratios=_ratios(infant=3.0, age_1=6.0, age_2=6.0, age_3=15.0, age_4=25.0, age_5=25.0),
+        min_staff_per_room=2,
+        min_qualified_ratio=0.5,
+        break_minutes=config.DEFAULT_BREAK_MINUTES,
+        break_stagger_minutes=config.DEFAULT_BREAK_STAGGER_MINUTES,
+        work_start_base=config.STANDARD_TIME_START,
+        standard_time=(config.STANDARD_TIME_START, config.STANDARD_TIME_END),
+        early_care_window=(config.DEFAULT_EARLY_CARE_START, config.DEFAULT_EARLY_CARE_END),
+        late_care_window=(config.DEFAULT_LATE_CARE_START, _t(19, 0)),
+        late_care_relaxed=True,
+        late_care_min_qualified=1,
+        late_care_after_relax_time=_t(19, 0),
+        is_short_time_only=False,
+        remarks=(
+            "幼保連携型認定こども園の学級の編制、職員、設備及び運営に関する基準を想定。"
+            "0歳3:1、1・2歳6:1、3歳15:1、4・5歳25:1。教育時間外は保育教諭・保育士等で柔軟配置。"
+            + _DISCLAIM
+        ),
+    ),
 }
 
 DEFAULT_PRESET_KEY: str = "全国基準（厚労省）"
@@ -552,6 +593,8 @@ _SUMMARIES: dict[str, str] = {
     "企業主導型保育事業（保育事業者型・20名以上）": (
         "認可外保育施設・保育事業者型。保育士は4分の3以上"
     ),
+    "小規模保育事業（A型・B型）": "0〜2歳中心の小規模保育（3:1 / 6:1・常時2名体制）",
+    "認定こども園（幼保連携型）": "認定こども園向け（0歳3:1・1-2歳6:1・3歳15:1・4-5歳25:1）",
 }
 
 _SOURCES: dict[str, str] = {
@@ -642,9 +685,15 @@ _PRESET_ALIASES: dict[str, str] = {
     "kawasaki": "川崎市",
     "generic": "全国基準（厚労省）",
     "national": "全国基準（厚労省）",
+    "national_min": "全国基準（厚労省）",
     "national_standard": "全国基準（厚労省）",
     "national_2024": "全国基準（厚労省）",
     "standard": "全国基準（厚労省）",
+    "enterprise_led": "企業主導型保育事業（単独枠）",
+    "enterprise_led_joint": "企業主導型保育事業（保育事業者型・20名以上）",
+    "unlicensed": "認可外保育施設（指導監督基準）",
+    "small_scale": "小規模保育事業（A型・B型）",
+    "kodomo_en": "認定こども園（幼保連携型）",
 }
 
 
