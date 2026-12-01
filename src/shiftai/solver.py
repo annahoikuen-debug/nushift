@@ -31,6 +31,7 @@ PuLP 4.0 以降は API が変わるため、古典的な
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field, replace
@@ -118,6 +119,8 @@ from shiftai.solver_core.backend import (
 from shiftai.solver_core.backend import (
     solver_diagnostic_info as solver_diagnostic_info,
 )
+
+logger = logging.getLogger(__name__)
 
 _DAILY_LEGAL_CAP_MIN = int(config.STATUTORY_MAX_DAILY_WORK_HOURS * 60)
 _OVERTIME_FACTOR = config.STATUTORY_OVERTIME_MULTIPLIER
@@ -2509,11 +2512,11 @@ def _best_effort(
         )
         stats["warm_start_applied"] = warm_start_applied_count > 0
         stats["warm_start_vars"] = warm_start_applied_count
-        print(
+        logger.debug(
             f"[DEBUG _best_effort] warm_start_applied_count={warm_start_applied_count}, warm_assignments_len={len(warm_assignments)}"
         )
     else:
-        print(
+        logger.debug(
             f"[DEBUG _best_effort] NO warm_assignments! payload.warm_start={payload.warm_start}, payload.warm_start_assignments is None={payload.warm_start_assignments is None}"
         )
 
@@ -2527,7 +2530,7 @@ def _best_effort(
     # カバレッジ向上に寄与する。オーバーヘッドは数秒程度）。
     warm_start = payload.warm_start and bool(warm_assignments)
     stats["warm_start_to_solver"] = warm_start
-    print(f"[DEBUG _best_effort] warm_start={warm_start}, left={left:.1f}s")
+    logger.debug(f"[DEBUG _best_effort] warm_start={warm_start}, left={left:.1f}s")
     status, raw, actual_solver = _run_solver(
         soft,
         max(1, int(left)),
@@ -2539,7 +2542,7 @@ def _best_effort(
     )
     stats["solver"] = actual_solver
     stats["solver_status"] = f"{raw}（配置基準を罰変数化）"
-    print(f"[DEBUG _best_effort] solver_status={raw}, status={status}")
+    logger.debug(f"[DEBUG _best_effort] solver_status={raw}, status={status}")
     if status in (SolveStatus.INFEASIBLE, SolveStatus.ERROR):
         return _greedy(payload, stats, started, _INFEASIBLE_FALLBACK_MESSAGE, diagnosis)
     stats["num_variables"], stats["num_constraints"] = soft.counts()

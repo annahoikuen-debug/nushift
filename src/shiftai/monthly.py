@@ -15,6 +15,7 @@ Stage 2: 週スライス単位の 30分スロット詳細配置 & 休憩スタ�
 from __future__ import annotations
 
 import datetime as dt
+import logging
 import math
 import os
 import threading
@@ -48,6 +49,8 @@ from shiftai.greedy import solve_shift_greedy
 from shiftai.relaxation import RelaxLevel
 from shiftai.shift_patterns import ShiftPattern
 from shiftai.solver import is_highs_available, snap_to_patterns, solve_shift
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -369,10 +372,10 @@ def solve_monthly_hierarchical(
                     if cs is not None:
                         warm_starts[(sid, d, s.label)] = cs
                         warm_count += 1
-        print(f"[DEBUG] warm_start generated: {warm_count} assignments from greedy")
-        print(f"[DEBUG] warm_starts dict size: {len(warm_starts)}")
+        logger.debug(f"[DEBUG] warm_start generated: {warm_count} assignments from greedy")
+        logger.debug(f"[DEBUG] warm_starts dict size: {len(warm_starts)}")
     else:
-        print(f"[DEBUG] warm_start from stage1: {len(warm_starts)} assignments")
+        logger.debug(f"[DEBUG] warm_start from stage1: {len(warm_starts)} assignments")
 
     _notify("STAGE_1_DONE", 20, extra={"stage1_patterns": len(stage1_res)})
     if _is_cancelled():
