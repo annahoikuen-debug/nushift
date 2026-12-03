@@ -165,7 +165,17 @@ def test_slow対象が実際に集められること() -> None:
 
 def _is_fastapi_route_handler(node: ast.FunctionDef) -> bool:
     """FastAPI の @router.get / @app.post 等のルートハンドラはフレームワーク経由で呼ばれる。"""
-    http_methods = {"get", "post", "put", "delete", "patch", "options", "head", "api_route", "websocket"}
+    http_methods = {
+        "get",
+        "post",
+        "put",
+        "delete",
+        "patch",
+        "options",
+        "head",
+        "api_route",
+        "websocket",
+    }
     for dec in node.decorator_list:
         if isinstance(dec, ast.Call) and isinstance(dec.func, ast.Attribute):
             if dec.func.attr in http_methods and isinstance(dec.func.value, ast.Name):
@@ -311,7 +321,7 @@ def test_文字化けガードの除外対象が正当か() -> None:
         # 除外対象は ``docs/*.md`` の，也可能は ``tests/*.py`` 自身
         matches = [
             p
-            for p in (list((ROOT / "docs").glob("*.md")) + list((ROOT / "tests").glob("*.py")))
+            for p in (list((ROOT / "docs").rglob("*.md")) + list((ROOT / "tests").glob("*.py")))
             if name in p.name
         ]
         assert matches, f"除外対象のファイルが見つからない: {name}"

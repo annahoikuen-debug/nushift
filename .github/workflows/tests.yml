@@ -27,7 +27,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
-          pip install -e .
+          pip install -e ".[highs]"
 
       - name: Lint (ruff check)
         run: python -m ruff check .
@@ -40,15 +40,10 @@ jobs:
         run: python -m pytest -m "not slow" -q
 
   test-slow:
-    # slow（CBC 統合）テスト。PR ゲートには入れない。
-    # 既知の制約: 7 日・28 名問題は CBC が 180 秒で解に到達できず
-    # 貪欲法フォールバック（PARTIAL）になり、test_配置基準を満たす1週間シフト が
-    # 失敗する（コード変更前から再現する既知の環境依存失敗）。
-    # そのため非ブロッキングにしている。
+    # slow（HiGHS 統合）テスト。main/master push 時に実行し、失敗時はブロックする。
     runs-on: ubuntu-latest
     if: github.event_name == 'push'
     timeout-minutes: 60
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
 
@@ -61,12 +56,41 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt -r requirements-dev.txt
-          pip install -e .
+          pip install -e ".[highs]"
 
       - name: Generate sample CSVs (snapshot tests need them)
-        # sample/ は gitignore 対象。生成しないとゴールデンマスター・
-        # 違反ベースラインが skip され、PR ゲートで一度も走らない。
-        run: python -m shiftai sample --out sample
+        # sample/ は gitignore 対象。スナップショットと同一基準日（2026-11-18）で生成する。
+        run: python -m shiftai sample --out sample --start 2026-11-18
 
       - name: Run slow tests
         run: python -m pytest -m "slow" -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+          cache: npm
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+      - name: Test
+        working-directory: frontend
+        run: npm test
+
+  rust-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-rust@v1
+        with:
+          toolchain: stable
+      - name: Test rust-core
+        run: cargo test --manifest-path crates/nushift-core/Cargo.toml
