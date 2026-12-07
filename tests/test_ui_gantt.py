@@ -220,6 +220,24 @@ def test_空の時間帯でも壊さない() -> None:
     assert "shiftai-gantt" in gantt.gantt_html(None, (), [])
 
 
+def test_過不足帯が時間帯ごとに描かれ改行を含まない(slots, one_day) -> None:
+    day = one_day[0]
+    member = _member()
+    worked = [s for s in slots if 9 * 60 <= s.start_minutes < 11 * 60]
+    shift = _shift_day({member.staff_id: {s.label: CellState.WORK for s in worked}}, day)
+
+    class _FakeReq:
+        def needed_staff(self, _day: date, slot: Slot) -> int:
+            return 2 if 9 * 60 <= slot.start_minutes < 10 * 60 else 1
+
+    html = gantt.gantt_html(shift, slots, [member], day=day, requirements=_FakeReq())
+    assert "\n" not in html
+    assert "shiftai-gantt-demand" in html
+    assert "shiftai-gantt-demand-seg--short" in html
+    assert "shiftai-gantt-demand-seg--ok" in html
+    assert "🔴不足" in html
+
+
 # --- render（Streamlit 実行コンテキスト） ----------------------------------
 
 _DRIVER = """

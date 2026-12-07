@@ -266,6 +266,89 @@ html, body, [class*="css"] {{
   color: rgba(49, 51, 63, 0.72);
   font-variant-numeric: tabular-nums;
 }}
+.shiftai-gantt-demand {{
+  display: grid;
+  grid-template-columns: var(--gantt-name-col)
+                        minmax(var(--gantt-min-track), 1fr)
+                        var(--gantt-hours-col);
+  align-items: center;
+  column-gap: 0.45rem;
+  padding: 0.28rem 0;
+  border-bottom: 1px solid rgba(49, 51, 63, 0.14);
+  background: #f8fafc;
+}}
+.shiftai-gantt-demand-label {{
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #334155;
+}}
+.shiftai-gantt-demand-track {{
+  position: relative;
+  height: 0.95rem;
+  border-radius: 0.25rem;
+  overflow: hidden;
+  background: #e2e8f0;
+}}
+.shiftai-gantt-demand-seg {{
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.7);
+}}
+.shiftai-gantt-demand-seg--short {{ background: #ef4444; }}
+.shiftai-gantt-demand-seg--ok {{ background: #22c55e; }}
+.shiftai-gantt-demand-seg--over {{ background: #60a5fa; }}
+.shiftai-gantt-demand-summary {{
+  text-align: right;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}}
+/* --- ステップ進捗バー & 3段階重要度バッジ --- */
+.shiftai-stepper {{
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #ffffff;
+  padding: 0.55rem 0.85rem;
+  margin: 0.35rem 0 0.7rem 0;
+}}
+.shiftai-stepper-meta {{
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 0.35rem;
+}}
+.shiftai-stepper-track {{
+  width: 100%;
+  height: 0.35rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 0.45rem;
+}}
+.shiftai-stepper-fill {{
+  height: 100%;
+  border-radius: 999px;
+  background: #4f46e5;
+}}
+.shiftai-sev-error {{
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}}
+.shiftai-sev-warn {{
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fde68a;
+}}
+.shiftai-sev-info {{
+  background: #eef2ff;
+  color: #3730a3;
+  border-color: #c7d2fe;
+}}
 .shiftai-kbd {{
   border: 1px solid rgba(49, 51, 63, 0.2);
   border-radius: 0.25rem;
@@ -578,6 +661,10 @@ def chips(names: Sequence[str], active: int, *, mark_done: bool = False) -> None
     ``step_indicator`` と同じ見た目のため、ステップ表示の見た目が一箇所に
     集約される。
     """
+    total = max(len(names), 1)
+    pct = int(round((active + 1) * 100 / total))
+    remaining = max(total - (active + 1), 0)
+    meta_right = "最終ステップ" if remaining == 0 else f"あと {remaining} ステップ"
     rows = []
     for index, name in enumerate(names):
         text = str(name)
@@ -594,7 +681,13 @@ def chips(names: Sequence[str], active: int, *, mark_done: bool = False) -> None
             f'color:rgba(49,51,63,0.55)">{escape(text)}</span>'
         )
     st.markdown(
-        '<div class="shiftai-legend">' + "".join(rows) + "</div>",
+        '<div class="shiftai-stepper">'
+        f'<div class="shiftai-stepper-meta"><span>ステップ {active + 1} / {total}</span>'
+        f'<span>{escape(meta_right)}</span></div>'
+        f'<div class="shiftai-stepper-track"><div class="shiftai-stepper-fill" style="width:{pct}%"></div></div>'
+        '<div class="shiftai-legend" style="margin:0">'
+        + "".join(rows)
+        + "</div></div>",
         unsafe_allow_html=True,
     )
 

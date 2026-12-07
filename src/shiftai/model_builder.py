@@ -397,7 +397,17 @@ def _add_interval_block(
         if fixed_ones:
             ctx.conflicts.append(f"{tag}: 固定セルを含む在勤区間がありません")
         return True
-    if len(candidates) > config.MAX_INTERVAL_CANDIDATES:
+    # CBC 使用時は候補上限を 150 に引き下げる（300 では 7日28人で 1パス目が
+    # 解なしになる実測があるための安全ガード。HiGHS は 400 のまま）。
+    limit = config.MAX_INTERVAL_CANDIDATES
+    try:
+        from shiftai.solver_core.backend import is_cbc_available, is_highs_available
+
+        if is_cbc_available() and not is_highs_available():
+            limit = min(limit, config.MAX_INTERVAL_CANDIDATES_CBC)
+    except Exception:
+        pass
+    if len(candidates) > limit:
         return False
     z_vars: list[tuple[tuple[int, int], object]] = []
     for start_i, end_i in candidates:

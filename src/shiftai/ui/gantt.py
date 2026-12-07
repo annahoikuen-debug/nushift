@@ -212,6 +212,53 @@ def _row_html(row: GanttRow, axis_start: int, span: int, grid: str) -> str:
     )
 
 
+def _demand_strip_html(
+    shift_day: ShiftDay | None,
+    slots: Sequence[Slot],
+    staff: Sequence[Any],
+    day: date | None,
+    requirements: Any | None,
+    axis_start: int,
+    span: int,
+) -> str:
+    """時間帯別の必要人数 vs 配置人数の過不足帯 HTML を返す。"""
+    if requirements is None or day is None or shift_day is None or not slots or span <= 0:
+        return ""
+    segs: list[str] = []
+    short_slots = 0
+    for slot in slots:
+        needed = int(requirements.needed_staff(day, slot))
+        actual = sum(1 for m in staff if shift_day.get(m.staff_id, slot) is CellState.WORK)
+        left = _pct(slot.start_minutes, axis_start, span)
+        width = max(_pct(slot.end_minutes, axis_start, span) - left, 0.4)
+        if actual < needed:
+            short_slots += 1
+            cls = "shiftai-gantt-demand-seg--short"
+            tip = f"{slot.label} 配置{actual}名 / 必要{needed}名（不足{needed - actual}名）"
+        elif actual == needed:
+            cls = "shiftai-gantt-demand-seg--ok"
+            tip = f"{slot.label} 配置{actual}名 / 必要{needed}名（充足）"
+        else:
+            cls = "shiftai-gantt-demand-seg--over"
+            tip = f"{slot.label} 配置{actual}名 / 必要{needed}名（+{actual - needed}名）"
+        segs.append(
+            f'<span class="shiftai-gantt-demand-seg {cls}" '
+            f'style="left:{left}%;width:{width}%" title="{escape(tip)}"></span>'
+        )
+    summary = (
+        f'<span style="color:#b91c1c">🔴不足{short_slots}枠</span>'
+        if short_slots > 0
+        else '<span style="color:#15803d">🟢充足</span>'
+    )
+    return (
+        '<div class="shiftai-gantt-demand">'
+        '<div class="shiftai-gantt-demand-label">配置過不足</div>'
+        f'<div class="shiftai-gantt-demand-track">{"".join(segs)}</div>'
+        f'<div class="shiftai-gantt-demand-summary">{summary}</div>'
+        "</div>"
+    )
+
+
 def gantt_html(
     shift_day: ShiftDay | None,
     slots: Sequence[Slot],
@@ -219,6 +266,7 @@ def gantt_html(
     *,
     day: date | None = None,
     fixed: dict[tuple[str, date, str], Any] | None = None,
+    requirements: Any | None = None,
 ) -> str:
     """日別ガントチャートの HTML を組み立てる（描画はしない）。
 
@@ -238,6 +286,7 @@ def gantt_html(
             f'transform:translateX({offset})">{escape(label)}</span>'
         )
     grid = _grid_gradient(axis_start, axis_end)
+    demand_strip = _demand_strip_html(shift_day, slots, staff, day, requirements, axis_start, span)
     body = "".join(_row_html(row, axis_start, span, grid) for row in rows)
     return (
         '<div class="shiftai-gantt"><div class="shiftai-gantt-scroll">'
@@ -246,6 +295,7 @@ def gantt_html(
         f'<div class="shiftai-gantt-axis">{"".join(head_ticks)}</div>'
         '<div class="shiftai-gantt-hours-head">時間</div>'
         "</div>"
+        f"{demand_strip}"
         f"{body}</div></div>"
     )
 
@@ -257,12 +307,16 @@ def render(
     *,
     day: date | None = None,
     fixed: dict[tuple[str, date, str], Any] | None = None,
+    requirements: Any | None = None,
 ) -> None:
     """日別ガントチャートを描画する（タブ4 の一覧置き換え表示）。"""
     if shift_day is None or not slots:
         st.info("この日のシフトがありません。")
         return
-    st.markdown(gantt_html(shift_day, slots, staff, day=day, fixed=fixed), unsafe_allow_html=True)
+    st.markdown(
+        gantt_html(shift_day, slots, staff, day=day, fixed=fixed, requirements=requirements),
+        unsafe_allow_html=True,
+    )
     st.caption(
         "横棒の長さは時間帯の長さと同じです。緑＝勤務、斜線＝休憩、"
         f"右端の「時間」は勤務時間の合計（休憩は含みません）。{LOCK} は手動確定のセルです。"

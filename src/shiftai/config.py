@@ -50,7 +50,16 @@ MAX_INTERVAL_CANDIDATES = 400
 
 v0.70: HiGHS 既定化に合わせ 100 → 400 に引き上げ。HiGHS は大規模区間列挙でも安定し、
 固定長区間列挙により勤務分断（スプリットシフト）を完全抑止できる。
-CBC で使用する場合は 150 前後が保守的な目安（300 では 7日28人で1パス目解なし）。
+CBC で使用する場合は :data:`MAX_INTERVAL_CANDIDATES_CBC`（150）へ自動的に引き下げる。
+"""
+
+MAX_INTERVAL_CANDIDATES_CBC = 150
+"""CBC 使用時の区間列挙候補上限（安全ガード）。
+
+根拠: 7日計画（職員28名・在所6日）で実測した境界値。300 にすると CBC が解を
+探索しきれず 1パス目が解なしになる（変数 13,295 → 77,505 へ膨張）。
+150 なら 100% カバ率を保てる。HiGHS 使用時は :data:`MAX_INTERVAL_CANDIDATES`（400）
+のまま。
 """
 
 STATUTORY_DAILY_LIMIT_HOURS = STATUTORY_DAILY_WORK_HOURS + 0.75

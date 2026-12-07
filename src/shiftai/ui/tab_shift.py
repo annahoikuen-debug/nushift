@@ -67,7 +67,14 @@ def _render_grid(result: SolveResult, day: date, slots: Any, staff: list[Any]) -
     left, right = st.columns([3, 1])
     with left:
         if view == "ガントチャート":
-            gantt.render(shift_day, slots, staff, day=day, fixed=fixed)
+            gantt.render(
+                shift_day,
+                slots,
+                staff,
+                day=day,
+                fixed=fixed,
+                requirements=state.get(state.KEY_REQUIREMENTS),
+            )
         else:
             frame = components.shift_grid_frame(shift_day, slots, staff, day=day, fixed=fixed)
             if frame.empty:
