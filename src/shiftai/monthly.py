@@ -254,7 +254,7 @@ def solve_monthly_hierarchical(
             split_duty_penalty=100.0,
             early_shift_penalty=0.0,
             late_shift_penalty=0.0,
-            break_deficit_penalty=100.0,
+            break_deficit_penalty=6000.0,
             consecutive_day_penalty=0.0,
             hours_imbalance_penalty=0.0,
             fairness_early_penalty=0.0,

@@ -990,6 +990,7 @@ def _add_breaks(
     break_minutes: int,
     settings: FacilitySettings | None = None,
     allow_deficit: bool = False,
+    strict_statutory_break: bool = False,
 ) -> None:
     """勤務日ごとに連続した休憩が取れるようにする（不足分はソフトペナルティ）。"""
     slots = tuple(requirements.slots)
@@ -1029,12 +1030,15 @@ def _add_breaks(
             ]
             if not items:
                 continue
-            deficit = pulp.LpVariable(f"brkdef_{sid}_{tag}", lowBound=0)
-            ctx.prob += _linear(items) >= need_slots * yvar - deficit
-            # 不足分は ``break_conflict_penalty`` ではなく
-            # ``break_deficit_penalty`` で罰する。労働基準法第34条の休憩義務は
-            # 現場運用上の都合（通勤ペナルティなど）より重い扱いにしておく。
-            obj.append(weights.break_deficit_penalty * deficit)
+            if strict_statutory_break:
+                ctx.prob += _linear(items) >= need_slots * yvar
+            else:
+                deficit = pulp.LpVariable(f"brkdef_{sid}_{tag}", lowBound=0)
+                ctx.prob += _linear(items) >= need_slots * yvar - deficit
+                # 不足分は ``break_conflict_penalty`` ではなく
+                # ``break_deficit_penalty`` で罰する。労働基準法第34条の休憩義務は
+                # 現場運用上の都合（通勤ペナルティなど）より重い扱いにしておく。
+                obj.append(weights.break_deficit_penalty * deficit)
             # 「勤務しなかった日の休憩」を禁ずる。これは休憩が労働時間である以上
             # 「出勤していないのに休憩している」状態も矛盾するため。
             # 入れないと時間帯が 1 個だけの日に休憩が置かれ、
