@@ -24,8 +24,8 @@
 ### Q1-1. NuShift と open-hoikuict、nusoft はどう違うのですか？ 🏷️ #全般 #製品概要 #比較
 
 **A.**  
-- **open-hoikuict (Project A)**: 園児台帳、登降園、連絡帳、請求等の業務を提供する総合保育ICTプラットフォーム（FastAPI Webアプリ、商用プロプライエタリ、v0.4.0 / nusoft v0.6.0）。
-- **NuShift / shiftai (Project B)**: 保育法令配置基準を満たす勤務割を数理最適化（MILP / HiGHS・CBCソルバー）で自動算出するシフト自動作成エンジン（Streamlit デスクトップUI、**MIT License**、v0.5.0 / nusoft v0.6.0）。
+- **open-hoikuict (Project A)**: 園児台帳、登降園、連絡帳、請求等の業務を提供する総合保育ICTプラットフォーム（FastAPI Webアプリ、商用プロプライエタリ、v0.9.0 / nusoft v0.9.0）。
+- **NuShift / shiftai (Project B)**: 保育法令配置基準を満たす勤務割を数理最適化（MILP / HiGHS・CBCソルバー）で自動算出するシフト自動作成エンジン（Streamlit デスクトップUI、**MIT License**、v0.9.0 / nusoft v0.9.0）。
 - **nusoft**: 両プロジェクトを包含する統一製品ブランドです。
 
 技術スタック（FastAPI vs Streamlit）とライセンス（プロプライエタリ vs MIT）が異なります。用途に応じて使い分けてください。
@@ -67,7 +67,7 @@ Python 3.11/3.12 環境があれば、Linux (Ubuntu等)、Windows Server、macOS
 
 ### Q2-1. ソルバーの計算速度を高速化する方法はありますか？ 🏷️ #シフト #ソルバー #高速化
 
-**A. v0.4.1 で搭載された「HiGHS」ソルバーおよび「ウォームスタート（初期解投入）」機能をご活用ください。**  
+**A. v0.9.0 で搭載された「HiGHS」ソルバーおよび「ウォームスタート（初期解投入）」機能をご活用ください。**
 1. **HiGHS ソルバー**: オープンソース最速級の MIP ソルバー HiGHS（`highspy`）に対応しました。大規模な問題でも CBC に比べ数倍以上の求解速度を発揮します。
 2. **ウォームスタート**: 貪欲法（Greedy）による暫定解をあらかじめソルバーに投入することで、分枝限定探索の初期上界を即座に確定させ、計算時間を劇的に短縮します。
 

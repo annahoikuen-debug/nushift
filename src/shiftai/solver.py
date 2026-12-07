@@ -69,7 +69,6 @@ from shiftai.domain import (
     daily_cap_minutes,
     japanese_weekday,
     qualified_count,
-    to_minutes,
     weekly_periods,
     weekly_windows,
 )
@@ -87,6 +86,15 @@ from shiftai.greedy import (
 )
 from shiftai.greedy import (
     staff_work_hours as staff_work_hours,
+)
+from shiftai.model_builder import (
+    _add_interval_block,
+    _day_is_workable,
+    _is_unavailable,
+    _is_zero,
+    _linear,
+    _slot_is_contractible,
+    _var_value,
 )
 from shiftai.relaxation import (
     RELAX_LEVELS,
@@ -215,79 +223,6 @@ def month_fraction(days: Sequence[date]) -> float:
         length = (nxt - date(year, month, 1)).days
         total += count / max(1, length)
     return total
-
-
-def _var_value(v: object) -> float:
-    """変数でも定数でも未決定でも数値に変換する。"""
-    if v is None:
-        return 0.0
-    if isinstance(v, int | float):
-        return float(v)
-    value = v.value()
-    return 0.0 if value is None else float(value)
-
-
-def _is_zero(v: object) -> bool:
-    """LpVariable と 0 の比較は LpConstraint を返し常に真になるため、必ず型で判定する。
-
-    PuLP の ``LpVariable.__eq__`` は線形制約オブジェクトを返すので、
-    ``if var == 0:`` は常に真になって「変数セルを定数0扱い」になってしまう。
-    """
-    return isinstance(v, int | float) and v == 0
-
-
-def _is_one(v: object) -> bool:
-    """``_is_zero`` と同じ理由で型判定する「定数1」判定。
-
-    ``_is_zero`` と対で、``seq.get(i, 0) == 1`` と直接書くと
-    ``LpVariable.__eq__`` が ``LpConstraint`` を返すため、最適化に
-    残っているすべての変数セルを「固定1」と誤認する。
-    """
-    return isinstance(v, int | float) and v == 1
-
-
-def _is_var(v: object) -> bool:
-    """定数化していない（最適化に残っている）変数セルか。"""
-    return not isinstance(v, int | float)
-
-
-def _linear(items: Sequence[tuple[object, float]]) -> object:
-    """(変数, 係数) の列を線形式へ組み立てる。空なら定数 0 を返す。"""
-    if not items:
-        return 0
-    if len(items) == 1:
-        var, coef = items[0]
-        if coef == 1:
-            return var
-        return var * coef
-    return pulp.lpSum([var * coef for var, coef in items])
-
-
-def _day_is_workable(st: StaffMember, day: date, settings: FacilitySettings) -> bool:
-    """その職員が対象日に在勤できる日かを返す（休園日・休日勤務不可の判定）。"""
-    if day in settings.closed_days:
-        return False
-    if not st.contract.can_work_holiday:
-        if day.weekday() >= config.WEEKEND_START_WEEKDAY:
-            return False
-        if day in settings.holiday_dates:
-            return False
-    return True
-
-
-def _slot_is_contractible(st: StaffMember, slot: Slot) -> bool:
-    """その職員が契約上その時間帯に勤務できるかを返す。"""
-    contract = st.contract
-    return slot.start_minutes >= to_minutes(
-        contract.earliest_start
-    ) and slot.end_minutes <= to_minutes(contract.latest_end)
-
-
-def _is_unavailable(prefs: StaffPreferences | None, day: date, slot: Slot) -> bool:
-    """希望休（不在時間帯）に該当するか。"""
-    if prefs is None:
-        return False
-    return prefs.is_unavailable(day, slot)
 
 
 @dataclass
@@ -488,115 +423,6 @@ def _add_block(
     if max_blocks is not None and max_blocks >= 1:
         _hard_le(ctx, _linear(terms) + fixed_sum, max_blocks, f"{tag}_maxblocks")
     return starts
-
-
-def _interval_candidates(
-    seq: Mapping[int, object],
-    n: int,
-    host: Mapping[int, object] | None = None,
-    fixed_length: int | None = None,
-) -> tuple[list[tuple[int, int]], list[int]]:
-    """在勤が取り得る連続区間の候補と、固定1セルの添字列を返す。
-
-    在勤可能セル（``_is_zero`` が偽）が連続するランごとに全区間を列挙する。
-    固定1セル（手動確定など）がある場合は、その区間は必ず固定セルを
-    含むよう範囲を狭める。
-
-    :param host: この列が従属する側の在勤列（休息は在勤に属する）。
-        指定すると「host の在勤可能セルが区間の前にも後ろにも存在する」
-        区間だけを候補に残す。これは「休息には前後に勤務が必要」（D3）を
-        変数なしで課すもので、休息区間が在勤区間の外へ出るのを防ぐ。
-    """
-    runs: list[list[int]] = []
-    current: list[int] = []
-    for i in range(n):
-        if _is_zero(seq.get(i, 0)):
-            if current:
-                runs.append(current)
-                current = []
-            continue
-        current.append(i)
-    if current:
-        runs.append(current)
-
-    fixed_ones = [i for i in range(n) if _is_one(seq.get(i, 0))]
-    fix_first = fixed_ones[0] if fixed_ones else 0
-    fix_last = fixed_ones[-1] if fixed_ones else 0
-    host_idx = [i for i in range(n) if not _is_zero(host.get(i, 0))] if host else []
-    candidates: list[tuple[int, int]] = []
-    for run in runs:
-        lo, hi = run[0], run[-1]
-        if fixed_ones and not all(lo <= i <= hi for i in fixed_ones):
-            # 固定セルが別のランにある。連続1区間に収まらないので候補なし。
-            continue
-        if fixed_length is not None:
-            flen = fixed_length
-            if flen <= 0 or (hi - lo + 1) < flen:
-                continue
-            max_start = hi - flen + 1
-            for start_i in range(lo, max_start + 1):
-                end_i = start_i + flen - 1
-                if fixed_ones and not (start_i <= fix_first and end_i >= fix_last):
-                    continue
-                if host is not None:
-                    if not any(i < start_i for i in host_idx):
-                        continue
-                    if not any(i > end_i for i in host_idx):
-                        continue
-                candidates.append((start_i, end_i))
-        else:
-            for start_i in range(lo, (fix_first if fixed_ones else hi) + 1):
-                for end_i in range((fix_last if fixed_ones else start_i), hi + 1):
-                    if host is not None:
-                        # 前後に在勤できるセルがなければ休息区間として成立しない。
-                        if not any(i < start_i for i in host_idx):
-                            continue
-                        if not any(i > end_i for i in host_idx):
-                            continue
-                    candidates.append((start_i, end_i))
-    return candidates, fixed_ones
-
-
-def _add_interval_block(
-    ctx: _ModelCtx,
-    seq: Mapping[int, object],
-    tag: str,
-    n: int,
-    host: Mapping[int, object] | None = None,
-    fixed_length: int | None = None,
-) -> bool:
-    """「在勤は高々1つの連続区間」を**区間列挙**でハード制約化する。
-
-    ブロック開始フラグ（``s_i >= duty_i - duty_{i-1}``）と ``Σ s_i <= 1``
-    の素朴な定式化では、線形緩和が ``duty_i = 0.5`` を許してしまうため
-    CBC がハード制約を満たす整数解に到達できなくなる（実測: 7日計画で
-    1パス目が解なし）。区間選択に置き換えると緩和が
-    「区間の重み付き平均」になり、最大の必要人員を満たす区間を自然に選ぶため
-    緩和が強くなる。
-
-    :returns: 制約を張れたら ``True``、候補が膨大すぎて諦めたら ``False``。
-    """
-    candidates, fixed_ones = _interval_candidates(seq, n, host, fixed_length)
-    if not candidates:
-        if fixed_ones:
-            ctx.conflicts.append(f"{tag}: 固定セルを含む在勤区間がありません")
-        return True
-    if len(candidates) > config.MAX_INTERVAL_CANDIDATES:
-        return False
-    z_vars: list[tuple[tuple[int, int], object]] = []
-    for start_i, end_i in candidates:
-        z = pulp.LpVariable(f"{tag}_z{start_i}_{end_i}", 0, 1, pulp.LpBinary)
-        z_vars.append(((start_i, end_i), z))
-    # 高々 1 区間を選ぶ（0 なら「その日は在勤なし」）。
-    _hard_le(ctx, _linear([(z, 1) for _iv, z in z_vars]), 1, f"{tag}_oneinterval")
-    for i in range(n):
-        cell = seq.get(i, 0)
-        if _is_zero(cell):
-            continue
-        covering = [z for (iv_start, iv_end), z in z_vars if iv_start <= i <= iv_end]
-        # 候補生成で固定セルを含む区間しか残していないので covering は非空。
-        ctx.prob += cell == pulp.lpSum(covering)
-    return True
 
 
 def _commute_reach_slots(n: int) -> int:
